@@ -2,7 +2,7 @@
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -23,6 +23,12 @@ def launch_setup(context, *args, **kwargs):
     ground_segmentation_ros2_node = Node(
         package='ground_segmentation_ros2',
         executable='ground_segmentation_ros2_node',
+        # the node's own default name, explicit so that the process can be
+        # identified by it (__node:=ground_segmentation)
+        name='ground_segmentation',
+        # restart a crashed node (stateless: it starts again with the next cloud)
+        respawn=PythonExpression(["'", LaunchConfiguration('respawn'), "' == 'true'"]),
+        respawn_delay=2.0,
         parameters=[
             parameters_file,
             {
@@ -74,6 +80,15 @@ def generate_launch_description():
             description='Full path to the ground segmentation config file. '
                         "Use 'default' for package default, or provide an "
                         'absolute path to a custom config.',
+        )
+    )
+
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            'respawn',
+            default_value='false',
+            choices=['true', 'false'],
+            description='Restart the node 2 s after it crashed',
         )
     )
 
