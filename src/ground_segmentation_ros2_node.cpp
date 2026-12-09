@@ -71,7 +71,11 @@ public:
         }
         else {
             subscriber_pointcloud = this->create_subscription<sensor_msgs::msg::PointCloud2>(
-                "/ground_segmentation/input_pointcloud", 10, std::bind(&GroundSegmentatioNode::callback, this, std::placeholders::_1));
+                // Only the newest scan is kept waiting. With a queue of 10, a PC that needs longer for a
+                // scan than the lidar's period works through scans that are up to 10 periods old: on a
+                // Jetson the obstacle points came out 1 to 2 s late, and the collision monitor stops
+                // the robot on points older than 1 s (2026-12-09).
+                "/ground_segmentation/input_pointcloud", rclcpp::QoS(1), std::bind(&GroundSegmentatioNode::callback, this, std::placeholders::_1));
             checkSubscriptionConnection(subscriber_pointcloud, "Pointcloud2", this->get_logger());
         }
 
